@@ -343,6 +343,9 @@
   "Добавьте презентации, изображения или видео.\nФайлы можно перетащить прямо в окно.": "Add presentations, images or video.\nYou can drag files straight into the window.",
   "СЛАЙДЫ": "SLIDES",
   "Миниатюры слайдов": "Slide thumbnails",
+  "Сетка": "Grid",
+  "Режим сетки миниатюр": "Thumbnail grid mode",
+  "Показывать миниатюры в нескольких столбцах": "Show thumbnails in multiple columns",
   "Сцена — видео аудитории": "Scene — audience video",
   "Язык изменится после перезапуска приложения. Текущий показ продолжается.": "The language will change after restarting the application. The current show will continue.",
   "Видео {number}": "Video {number}"

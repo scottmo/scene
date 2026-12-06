@@ -1,6 +1,6 @@
 ; Build with Inno Setup 7.1 or newer. No application data is removed on uninstall.
 #ifndef AppVersion
-  #define AppVersion "2.3.0"
+  #define AppVersion "2.4.0"
 #endif
 #ifndef AppName
   #define AppName "Сцена"

@@ -5,8 +5,10 @@ from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
+from pdf_presenter.core.render_service import Raster
 from pdf_presenter.ui.presenter_window import PresenterWindow
 from pdf_presenter.ui.styles import apply_theme
+from pdf_presenter.ui.thumbnail_panel import ThumbnailPanel
 
 
 @pytest.fixture
@@ -295,3 +297,102 @@ def test_resize_keeps_selected_thumbnail_visible(presenter, qtbot, pdf_factory):
             )
         )
     )
+
+
+def test_thumbnail_grid_reflows_preserves_selection_and_persists(
+    presenter, qtbot, pdf_factory, tmp_path
+):
+    load(qtbot, presenter, pdf_factory(count=18))
+    panel = presenter.thumbnails
+    presenter.sidebar_tabs.setCurrentWidget(panel)
+    presenter.resize(1440, 800)
+    presenter.main_splitter.setSizes([238, 800, 370])
+    presenter.slides.go_to(5)
+    assert not panel.grid_toggle.isChecked()
+
+    def first_two_share_row():
+        first = panel.list.visualItemRect(panel.list.item(0))
+        second = panel.list.visualItemRect(panel.list.item(1))
+        return first.top() == second.top()
+
+    focus(qtbot, presenter, panel.grid_toggle)
+    QTest.keyClick(panel.grid_toggle, Qt.Key.Key_Space)
+    assert panel.grid_toggle.isChecked()
+    assert presenter.slides.current == 5
+    assert panel.list.currentRow() == 5
+    qtbot.waitUntil(lambda: not first_two_share_row())
+
+    presenter.main_splitter.setSizes([490, 560, 360])
+    qtbot.waitUntil(first_two_share_row)
+    qtbot.waitUntil(lambda: not panel.list.item(2).icon().isNull())
+    QTest.keyClick(panel.grid_toggle, Qt.Key.Key_Space)
+    assert not panel.grid_toggle.isChecked()
+    qtbot.waitUntil(lambda: not first_two_share_row())
+    assert panel.list.currentRow() == 5
+    panel.grid_toggle.click()
+    assert presenter._save_settings()
+
+    restored = PresenterWindow(tmp_path / "appdata")
+    qtbot.addWidget(restored)
+    assert restored.thumbnails.grid_toggle.isChecked()
+    restored.close()
+
+
+def test_thumbnail_grid_selection_from_later_row_updates_preview(presenter, qtbot, pdf_factory):
+    load(qtbot, presenter, pdf_factory(count=30))
+    panel = presenter.thumbnails
+    view = panel.list
+    presenter.sidebar_tabs.setCurrentWidget(panel)
+    presenter.resize(1440, 800)
+    presenter.main_splitter.setSizes([490, 560, 360])
+    panel.grid_toggle.click()
+    first, second = view.item(0), view.item(1)
+    qtbot.waitUntil(lambda: view.visualItemRect(first).top() == view.visualItemRect(second).top())
+
+    target_page = 10
+    target_item = view.item(target_page)
+    view.scrollToItem(target_item)
+    qtbot.waitUntil(lambda: not target_item.icon().isNull())
+    rect = view.visualItemRect(target_item)
+    assert rect.top() > view.visualItemRect(first).top()
+    assert view.viewport().rect().contains(rect.center())
+    QTest.mouseClick(view.viewport(), Qt.MouseButton.LeftButton, pos=rect.center())
+
+    qtbot.waitUntil(
+        lambda: (
+            presenter.current_slide.page == target_page
+            and not presenter.current_slide.image.isNull()
+        ),
+        timeout=15000,
+    )
+    assert view.currentRow() == presenter.slides.current == target_page
+
+
+@pytest.mark.xfail(
+    strict=True,
+    raises=AssertionError,
+    reason="the 60-icon cache can evict thumbnails still visible in a wide grid",
+)
+def test_wide_thumbnail_grid_keeps_viewport_icons_when_prefetching(qtbot):
+    panel = ThumbnailPanel(grid_mode=True)
+    qtbot.addWidget(panel)
+    panel.resize(1400, 1000)
+    panel.set_document(180)
+    panel.show()
+    QApplication.processEvents()
+
+    requested = panel.visible_pages()  # viewport plus the vertical prefetch margin
+    viewport = panel.list.viewport().rect()
+    viewport_pages = [
+        page
+        for page in requested
+        if panel.list.visualItemRect(panel.list.item(page)).intersects(viewport)
+    ]
+    if len(viewport_pages) <= 60:
+        pytest.fail(f"Expected more than 60 visible slides, got {len(viewport_pages)}")
+    raster = Raster(2, 2, 6, bytes([255, 0, 0] * 4))
+    for page in requested:
+        panel.set_raster(page, raster)
+
+    missing = [page + 1 for page in viewport_pages if panel.list.item(page).icon().isNull()]
+    assert not missing, f"Missing icons for visible slides {missing}"

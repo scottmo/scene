@@ -93,6 +93,16 @@ def test_presenter_language_preserves_user_content(qtbot, qapp, tmp_path, pdf_fa
     window.notes_panel.editor.setPlainText("Мои заметки / My notes {p0}")
     assert window.save_notes()
     assert window.navigation.media.play.text() == ("Play" if code == "en" else "Пуск")
+    toggle = window.thumbnails.grid_toggle
+    assert toggle.text() == ("Grid" if code == "en" else "Сетка")
+    assert toggle.accessibleName() == (
+        "Thumbnail grid mode" if code == "en" else "Режим сетки миниатюр"
+    )
+    assert toggle.toolTip() == (
+        "Show thumbnails in multiple columns"
+        if code == "en"
+        else "Показывать миниатюры в нескольких столбцах"
+    )
     assert window.menuBar().actions()[0].text() == ("File" if code == "en" else "Файл")
     assert window.windowTitle().endswith("Scene" if code == "en" else "Сцена")
     assert window.notes_panel.editor.toPlainText() == "Мои заметки / My notes {p0}"

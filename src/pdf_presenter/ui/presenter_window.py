@@ -249,7 +249,7 @@ class PresenterWindow(QMainWindow):
         self.main_splitter = QSplitter(Qt.Orientation.Horizontal)
         self.main_splitter.setChildrenCollapsible(False)
         self.main_splitter.setHandleWidth(8)
-        self.thumbnails = ThumbnailPanel()
+        self.thumbnails = ThumbnailPanel(self.settings.get("thumbnail_grid", False))
         self.sidebar_tabs = QTabWidget()
         self.sidebar_tabs.setMinimumWidth(232)
         self.queue_panel = PresentationQueuePanel(self.queue)
@@ -439,6 +439,9 @@ class PresenterWindow(QMainWindow):
         self.backend_status.preference_changed.connect(self._preference_changed)
         self.backend_status.warnings_requested.connect(self.show_media_warnings)
         self.thumbnails.selected.connect(self.slides.go_to)
+        self.thumbnails.grid_toggle.toggled.connect(
+            lambda enabled: self.settings.set("thumbnail_grid", enabled)
+        )
         self.thumbnails.visible_changed.connect(self.schedule_render)
         self.navigation.previous.clicked.connect(self.slides.previous)
         self.navigation.next.clicked.connect(self.slides.next)

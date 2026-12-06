@@ -39,6 +39,7 @@ class SettingsManager:
             and all(isinstance(x, str) for x in recent)
             and isinstance(values.get("notes_font", 16), int)
             and 10 <= values.get("notes_font", 16) <= 40
+            and isinstance(values.get("thumbnail_grid", False), bool)
             and all(
                 isinstance(values.get(key, ""), str)
                 for key in ("audience_monitor", "geometry", "main_splitter", "side_splitter")

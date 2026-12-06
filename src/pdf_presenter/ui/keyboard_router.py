@@ -30,6 +30,8 @@ class KeyboardRouter(QObject):
         if active not in (self.window, self.window.audience):
             return False
         key, modifiers = event.key(), event.modifiers()
+        if key == Qt.Key.Key_Space and focus is self.window.thumbnails.grid_toggle:
+            return False
         editing = isinstance(
             focus, (QPlainTextEdit, QTextEdit, QLineEdit, QSpinBox, QComboBox, QSlider)
         )

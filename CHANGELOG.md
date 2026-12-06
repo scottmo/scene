@@ -1,5 +1,11 @@
 # Changelog / История изменений
 
+## 2.4.0
+
+- Added a Grid toggle to the Slides tab. The thumbnail grid fits more columns as the pane widens and remembers the layout between sessions.
+
+- На вкладке «Слайды» появился переключатель «Сетка». При расширении панели миниатюры размещаются в большем числе столбцов, а выбранный режим сохраняется между запусками.
+
 ## 2.3.0
 
 - Russian and English UI, persistent language selection on restart, translated errors and worker messages.

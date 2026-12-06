@@ -8,7 +8,7 @@
 
 **Scene** is a Windows presenter app for PDF, PowerPoint, Canva, images and video. Keep notes and controls on the presenter display while the audience sees the presentation.
 
-**Version 2.3.0** includes **Russian and English** interfaces. Select **Язык / Language → Русский / English**, then restart the app. Russian is the default. Selecting a language does not interrupt a show or translate your notes and filenames. The Windows installer is `Scene-Setup-2.3.0-x64.exe`.
+**Version 2.4.0** includes **Russian and English** interfaces. Select **Язык / Language → Русский / English**, then restart the app. Russian is the default. Selecting a language does not interrupt a show or translate your notes and filenames. The Windows installer is `Scene-Setup-2.4.0-x64.exe`.
 
 ## Features
 

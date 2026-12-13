@@ -8,12 +8,13 @@
 
 **Scene** is a Windows presenter app for PDF, PowerPoint, Canva, images and video. Keep notes and controls on the presenter display while the audience sees the presentation.
 
-**Version 2.4.0** includes **Russian and English** interfaces. Select **Язык / Language → Русский / English**, then restart the app. Russian is the default. Selecting a language does not interrupt a show or translate your notes and filenames. The Windows installer is `Scene-Setup-2.4.0-x64.exe`.
+**Version 2.5.0** includes **Russian and English** interfaces. Select **Язык / Language → Русский / English**, then restart the app. Russian is the default. Selecting a language does not interrupt a show or translate your notes and filenames. The Windows installer is `Scene-Setup-2.5.0-x64.exe`.
 
 ## Features
 
 - One reorderable queue for presentations, images, videos and Canva links; folder import and drag and drop.
 - Current/next slide previews, thumbnails, slide-number navigation, private notes, timer and clock.
+- Use **−** and **+** in Slides to resize list or grid thumbnails from 100% to 300%. **Center Active** beside Next returns the thumbnail view to the current slide without changing what the audience sees.
 - Video player: play/pause, stop, seek, volume and loop, depending on the engine.
 - Image/video scaling: fit, fill, stretch, original size or custom 1–1000%; drag the enlarged preview to pan.
 - Black/white screen, event splash screen and hold frame; audience cover during engine switches.

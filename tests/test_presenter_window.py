@@ -351,6 +351,8 @@ def test_thumbnail_grid_selection_from_later_row_updates_preview(presenter, qtbo
 
     target_page = 10
     target_item = view.item(target_page)
+    # Finish the grid's deferred selection scroll before simulating manual scrolling.
+    QApplication.processEvents()
     view.scrollToItem(target_item)
     qtbot.waitUntil(lambda: not target_item.icon().isNull())
     rect = view.visualItemRect(target_item)
@@ -366,6 +368,97 @@ def test_thumbnail_grid_selection_from_later_row_updates_preview(presenter, qtbo
         timeout=15000,
     )
     assert view.currentRow() == presenter.slides.current == target_page
+
+
+def test_thumbnail_zoom_steps_limits_and_persistence(presenter, qtbot, pdf_factory, tmp_path):
+    load(qtbot, presenter, pdf_factory(count=8))
+    panel = presenter.thumbnails
+    presenter.resize(1680, 900)
+    presenter.main_splitter.setSizes([235, 990, 380])
+    presenter.slides.go_to(4)
+    assert panel.zoom == 100
+    assert not panel.zoom_out.isEnabled()
+    for zoom in range(125, 301, 25):
+        panel.zoom_in.click()
+        assert panel.zoom == zoom
+        assert presenter.settings.get("thumbnail_zoom") == zoom
+    assert not panel.zoom_in.isEnabled()
+    assert panel.list.iconSize().toTuple() == (450, 282)
+    assert panel.render_size()[0] >= 450
+    qtbot.waitUntil(lambda: panel.list.viewport().width() >= panel.list.gridSize().width())
+    panel.grid_toggle.click()
+    assert panel.list.iconSize().toTuple() == (336, 210)
+    assert panel.list.currentRow() == presenter.slides.current == 4
+    for zoom in range(275, 99, -25):
+        panel.zoom_out.click()
+        assert panel.zoom == zoom
+    assert not panel.zoom_out.isEnabled()
+    assert panel.list.iconSize().toTuple() == (112, 70)
+    panel.zoom_in.click()
+    load(qtbot, presenter, pdf_factory(count=3, filename="second.pdf"))
+    assert panel.zoom == 125
+    assert panel.list.item(0).sizeHint() == panel.list.gridSize()
+    assert presenter._save_settings()
+    restored = PresenterWindow(tmp_path / "appdata")
+    qtbot.addWidget(restored)
+    assert restored.thumbnails.zoom == 125
+    restored.close()
+
+
+@pytest.mark.parametrize("grid_mode", [False, True], ids=["list", "grid"])
+def test_thumbnail_zoom_narrow_sidebar(qtbot, grid_mode, monkeypatch):
+    panel = ThumbnailPanel(grid_mode, zoom=300)
+    qtbot.addWidget(panel)
+    panel.resize(232, 500)
+    panel.set_document(12)
+    panel.show()
+    qtbot.waitUntil(lambda: panel.list.horizontalScrollBar().maximum() > 0)
+    assert panel.list.iconSize().width() == (336 if grid_mode else 450)
+    monkeypatch.setattr(panel.list, "devicePixelRatioF", lambda: 2.0)
+    assert panel.render_size() == ((672, 420) if grid_mode else (900, 564))
+
+
+@pytest.mark.parametrize("grid_mode", [False, True], ids=["list", "grid"])
+def test_center_active_thumbnail_preserves_page_and_handles_boundaries(
+    presenter, qtbot, pdf_factory, grid_mode
+):
+    load(qtbot, presenter, pdf_factory(count=60))
+    panel = presenter.thumbnails
+    presenter.main_splitter.setSizes([490, 560, 360])
+    panel.grid_toggle.setChecked(grid_mode)
+    view = panel.list
+    bar = view.verticalScrollBar()
+    presenter.start_presentation(True)
+    for page in (0, 30, 59):
+        presenter.slides.go_to(page)
+        wait_slide(qtbot, presenter, page + 1)
+        bar.setValue(bar.maximum() if page == 0 else 0)
+        if page == 30:
+            presenter.sidebar_tabs.setCurrentIndex(0)
+        presenter.navigation.center_active.click()
+        assert presenter.sidebar_tabs.currentWidget() is panel
+        if page == 30:
+            qtbot.waitUntil(
+                lambda: (
+                    abs(
+                        view.visualItemRect(view.item(30)).center().y()
+                        - view.viewport().rect().center().y()
+                    )
+                    <= 2
+                )
+            )
+        else:
+            qtbot.waitUntil(lambda page=page: bar.value() == (0 if page == 0 else bar.maximum()))
+        assert presenter.slides.current == presenter.audience.slide.page == page
+        assert presenter.presentation.active
+
+
+def test_center_active_single_slide(presenter, qtbot, pdf_factory):
+    load(qtbot, presenter, pdf_factory(count=1))
+    assert presenter.navigation.center_active.isEnabled()
+    presenter.navigation.center_active.click()
+    QApplication.processEvents()
+    assert presenter.slides.current == presenter.audience.slide.page == 0
 
 
 @pytest.mark.xfail(

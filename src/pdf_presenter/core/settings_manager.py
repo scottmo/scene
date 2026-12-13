@@ -33,6 +33,7 @@ class SettingsManager:
             return False
         values = data["settings"]
         recent = values.get("recent_files", [])
+        thumbnail_zoom = values.get("thumbnail_zoom", 100)
         return (
             isinstance(recent, list)
             and values.get("language", "ru") in ("ru", "en")
@@ -40,6 +41,8 @@ class SettingsManager:
             and isinstance(values.get("notes_font", 16), int)
             and 10 <= values.get("notes_font", 16) <= 40
             and isinstance(values.get("thumbnail_grid", False), bool)
+            and isinstance(thumbnail_zoom, int)
+            and thumbnail_zoom in range(100, 301, 25)
             and all(
                 isinstance(values.get(key, ""), str)
                 for key in ("audience_monitor", "geometry", "main_splitter", "side_splitter")

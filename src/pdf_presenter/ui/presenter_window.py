@@ -249,7 +249,9 @@ class PresenterWindow(QMainWindow):
         self.main_splitter = QSplitter(Qt.Orientation.Horizontal)
         self.main_splitter.setChildrenCollapsible(False)
         self.main_splitter.setHandleWidth(8)
-        self.thumbnails = ThumbnailPanel(self.settings.get("thumbnail_grid", False))
+        self.thumbnails = ThumbnailPanel(
+            self.settings.get("thumbnail_grid", False), self.settings.get("thumbnail_zoom", 100)
+        )
         self.sidebar_tabs = QTabWidget()
         self.sidebar_tabs.setMinimumWidth(232)
         self.queue_panel = PresentationQueuePanel(self.queue)
@@ -442,9 +444,14 @@ class PresenterWindow(QMainWindow):
         self.thumbnails.grid_toggle.toggled.connect(
             lambda enabled: self.settings.set("thumbnail_grid", enabled)
         )
+        self.thumbnails.zoom_changed.connect(lambda zoom: self.settings.set("thumbnail_zoom", zoom))
+        self.thumbnails.zoom_changed.connect(self._fit_thumbnail_sidebar)
+        self.thumbnails.grid_toggle.toggled.connect(self._fit_thumbnail_sidebar)
+        self.sidebar_tabs.currentChanged.connect(self._fit_thumbnail_sidebar)
         self.thumbnails.visible_changed.connect(self.schedule_render)
         self.navigation.previous.clicked.connect(self.slides.previous)
         self.navigation.next.clicked.connect(self.slides.next)
+        self.navigation.center_active.clicked.connect(self._center_active_slide)
         self.navigation.go_requested.connect(self.slides.go_to_number)
         self.navigation.media.command_requested.connect(self._video_command)
         self.navigation.scale.changed.connect(self._scale_changed)
@@ -947,6 +954,20 @@ class PresenterWindow(QMainWindow):
             self._project_dirty = True
         self.schedule_render()
 
+    def _fit_thumbnail_sidebar(self) -> None:
+        if self.sidebar_tabs.currentWidget() is not self.thumbnails:
+            return
+        view = self.thumbnails.list
+        # Reserve room for the vertical scrollbar even before Qt finishes reflowing.
+        available = view.maximumViewportSize().width() - view.verticalScrollBar().sizeHint().width()
+        missing = view.gridSize().width() - available
+        if missing > 0:
+            self.main_splitter.moveSplitter(self.sidebar_tabs.width() + missing, 1)
+
+    def _center_active_slide(self) -> None:
+        self.sidebar_tabs.setCurrentWidget(self.thumbnails)
+        QTimer.singleShot(0, self.thumbnails.center_active)
+
     def schedule_render(self) -> None:
         if not self._closing:
             self.render_debounce.start()
@@ -970,8 +991,9 @@ class PresenterWindow(QMainWindow):
                 self.renderer.request(
                     "prefetch", adjacent, *self.audience.slide.render_size(), priority=4
                 )
+        thumbnail_size = self.thumbnails.render_size()
         for visible in self.thumbnails.visible_pages():
-            self.renderer.request("thumbnail", visible, 300, 188, priority=3)
+            self.renderer.request("thumbnail", visible, *thumbnail_size, priority=3)
 
     def _raster_ready(self, tag: str, page: int, raster: Raster) -> None:
         if tag == "thumbnail":
@@ -1548,6 +1570,7 @@ class PresenterWindow(QMainWindow):
         super().showEvent(event)
         if not self._screen_connected and self.windowHandle():
             self.windowHandle().screenChanged.connect(lambda _: self._refresh_monitors())
+            self.windowHandle().screenChanged.connect(self.schedule_render)
             self._screen_connected = True
 
     def closeEvent(self, event: object) -> None:

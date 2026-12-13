@@ -346,6 +346,10 @@
   "Сетка": "Grid",
   "Режим сетки миниатюр": "Thumbnail grid mode",
   "Показывать миниатюры в нескольких столбцах": "Show thumbnails in multiple columns",
+  "К текущему": "Center Active",
+  "Прокрутить к активному слайду": "Scroll to the active slide",
+  "Уменьшить миниатюры": "Decrease thumbnail size",
+  "Увеличить миниатюры": "Increase thumbnail size",
   "Сцена — видео аудитории": "Scene — audience video",
   "Язык изменится после перезапуска приложения. Текущий показ продолжается.": "The language will change after restarting the application. The current show will continue.",
   "Видео {number}": "Video {number}"

@@ -17,6 +17,11 @@ def test_settings_and_recent_limit(tmp_path):
     assert loaded.get("recent_files")[0].endswith("7.pdf")
 
 
+@pytest.mark.parametrize("zoom", [75, 110, 325, "100", 125.0])
+def test_invalid_thumbnail_zoom(zoom):
+    assert not SettingsManager._valid({"version": 1, "settings": {"thumbnail_zoom": zoom}})
+
+
 def test_corrupt_settings_read_only(tmp_path):
     (tmp_path / "settings.json").write_text('{"version": 1, "settings": {"notes_font": "oops"}}')
     settings = SettingsManager(tmp_path)

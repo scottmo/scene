@@ -1,5 +1,13 @@
 # Changelog / История изменений
 
+## 2.5.0
+
+- Resize slide thumbnails from 100% to 300% in list or grid view. Scene remembers the zoom level between sessions.
+- Use **Center Active** beside Next to bring the active thumbnail into view without changing the slide on screen.
+
+- Размер миниатюр в списке и сетке можно менять от 100% до 300%. Масштаб сохраняется между запусками.
+- Кнопка **К текущему** справа от «Вперёд» прокручивает список к активному слайду, не меняя слайд на экране.
+
 ## 2.4.0
 
 - Added a Grid toggle to the Slides tab. The thumbnail grid fits more columns as the pane widens and remembers the layout between sessions.

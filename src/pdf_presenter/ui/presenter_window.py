@@ -11,7 +11,6 @@ from PySide6.QtGui import (
     QDesktopServices,
     QIcon,
     QKeySequence,
-    QPixmap,
     QShortcut,
 )
 from PySide6.QtWidgets import (
@@ -131,37 +130,9 @@ class PresenterWindow(QMainWindow):
         layout = QVBoxLayout(body)
         layout.setContentsMargins(16, 12, 16, 10)
         layout.setSpacing(8)
-        header = QHBoxLayout()
-        brand_icon = QLabel()
-        brand_icon.setPixmap(
-            QPixmap(str(Path(__file__).parents[1] / "resources/icons/scene.png")).scaled(
-                44,
-                44,
-                Qt.AspectRatioMode.KeepAspectRatio,
-                Qt.TransformationMode.SmoothTransformation,
-            )
-        )
-        header.addWidget(brand_icon)
-        brand_column = QVBoxLayout()
-        brand_column.setSpacing(0)
-        brand = QLabel(tr("Сцена"))
-        brand.setObjectName("heading")
-        brand_column.addWidget(brand)
-        tagline = QLabel(tr("ПУЛЬТ ВАШЕГО ВЫСТУПЛЕНИЯ"))
-        tagline.setObjectName("eyebrow")
-        brand_column.addWidget(tagline)
-        header.addLayout(brand_column)
-        header.addSpacing(20)
         self.document_label = ElidedLabel(tr("Презентации · Изображения · Видео"))
         self.document_label.setObjectName("documentTitle")
         self.document_label.setMinimumWidth(0)
-        header.addWidget(self.document_label, 1)
-        open_button = QPushButton(tr("Добавить материалы"))
-        open_button.setIcon(icon("plus", "#D4C7FF"))
-        open_button.setToolTip(tr("Добавить презентации, изображения и видео"))
-        open_button.clicked.connect(self.add_presentations)
-        header.addWidget(open_button)
-        layout.addLayout(header)
 
         toolbar = QWidget()
         toolbar.setObjectName("toolbar")
@@ -222,6 +193,7 @@ class PresenterWindow(QMainWindow):
         self.number_label = QLabel("")
         self.number_label.setObjectName("counter")
         info.addWidget(self.number_label)
+        info.addWidget(self.document_label, 1)
         info.addStretch()
         timer_title = QLabel(tr("ТАЙМЕР"))
         timer_title.setObjectName("eyebrow")
@@ -302,14 +274,6 @@ class PresenterWindow(QMainWindow):
         self.side_splitter.setSizes([260, 430])
         layout.addWidget(self.main_splitter, 1)
         layout.addWidget(self.backend_status)
-        self.hint = QLabel(
-            tr(
-                "Shift+F5 — с выбранного слайда    ·    Номер + Enter — переход    ·    B / W — чёрный / белый экран"
-            )
-        )
-        self.hint.setObjectName("muted")
-        self.hint.setWordWrap(True)
-        layout.addWidget(self.hint)
         scroll.setWidget(body)
         self.setCentralWidget(scroll)
 
@@ -742,15 +706,6 @@ class PresenterWindow(QMainWindow):
 
     def _sync_media_view(self):
         self.navigation.set_content_kind(self.renderer.kind if self.document else "empty")
-        self.hint.setText(
-            tr(
-                "Ctrl+PgDn — следующий материал    ·    B / W — чёрный / белый экран    ·    Esc — завершить показ"
-            )
-            if self.document and self.renderer.kind in {"image", "video"}
-            else tr(
-                "Shift+F5 — с выбранного слайда    ·    Номер + Enter — переход    ·    B / W — чёрный / белый экран"
-            )
-        )
         scalable = self.document is not None and self.renderer.get_capabilities().scaling
         self.navigation.media.setVisible(
             self.document is not None and self.renderer.get_capabilities().video_controls

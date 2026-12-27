@@ -51,6 +51,18 @@ def wait_slide(qtbot, window, number):
     assert window.current_slide.page == window.audience.slide.page == number - 1
 
 
+def test_compact_chrome_keeps_add_materials_in_file_menu(presenter):
+    window = presenter
+    file_actions = window.menuBar().actions()[0].menu().actions()
+
+    assert any("Добавить материалы" in action.text() for action in file_actions)
+    assert not any(
+        button.text() == "Добавить материалы"
+        for button in window.findChildren(type(window.start_button))
+    )
+    assert not hasattr(window, "hint")
+
+
 def test_keyboard_acceptance_sequence_and_persistence(presenter, qtbot, pdf_factory, tmp_path):
     window = presenter
     path = pdf_factory()

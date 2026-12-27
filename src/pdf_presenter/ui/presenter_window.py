@@ -369,6 +369,10 @@ class PresenterWindow(QMainWindow):
             self.shortcuts.append(shortcut)
 
     def _connect(self) -> None:
+        self._navigation_center_pending = False
+        self._navigation_center_timer = QTimer(self)
+        self._navigation_center_timer.setSingleShot(True)
+        self._navigation_center_timer.timeout.connect(self._finish_navigation_center)
         self.render_debounce = QTimer(self)
         self.render_debounce.setSingleShot(True)
         self.render_debounce.setInterval(45)
@@ -383,6 +387,8 @@ class PresenterWindow(QMainWindow):
         self.clock_tick.start()
         self._update_clock()
         self.slides.changed.connect(self._slide_changed)
+        self.slides.changed.connect(self._navigation_position_changed)
+        self.slides.document_changed.connect(self._cancel_pending_navigation_center)
         self.renderer.ready.connect(self._raster_ready)
         self.renderer.failed.connect(self._render_error)
         self.renderer.ended.connect(self._backend_ended)
@@ -413,8 +419,10 @@ class PresenterWindow(QMainWindow):
         self.thumbnails.grid_toggle.toggled.connect(self._fit_thumbnail_sidebar)
         self.sidebar_tabs.currentChanged.connect(self._fit_thumbnail_sidebar)
         self.thumbnails.visible_changed.connect(self.schedule_render)
-        self.navigation.previous.clicked.connect(self.slides.previous)
-        self.navigation.next.clicked.connect(self.slides.next)
+        self.navigation.previous.clicked.connect(
+            lambda: self._navigate_and_center(self.slides.previous)
+        )
+        self.navigation.next.clicked.connect(lambda: self._navigate_and_center(self.slides.next))
         self.navigation.center_active.clicked.connect(self._center_active_slide)
         self.navigation.go_requested.connect(self.slides.go_to_number)
         self.navigation.media.command_requested.connect(self._video_command)
@@ -920,8 +928,38 @@ class PresenterWindow(QMainWindow):
             self.main_splitter.moveSplitter(self.sidebar_tabs.width() + missing, 1)
 
     def _center_active_slide(self) -> None:
+        if self._closing:
+            return
         self.sidebar_tabs.setCurrentWidget(self.thumbnails)
-        QTimer.singleShot(0, self.thumbnails.center_active)
+        QTimer.singleShot(0, self._center_thumbnail_if_open)
+
+    def _center_thumbnail_if_open(self) -> None:
+        if not self._closing:
+            self.thumbnails.center_active()
+
+    def _cancel_pending_navigation_center(self) -> None:
+        self._navigation_center_pending = False
+        self._navigation_center_timer.stop()
+
+    def _navigation_position_changed(self, _page: int) -> None:
+        if self._navigation_center_pending:
+            # Let a burst of asynchronous position updates settle before centering.
+            self._navigation_center_timer.start(250)
+
+    def _finish_navigation_center(self) -> None:
+        if not self._navigation_center_pending:
+            return
+        self._cancel_pending_navigation_center()
+        self._center_active_slide()
+
+    def _navigate_and_center(self, navigate) -> None:
+        self._cancel_pending_navigation_center()
+        self._navigation_center_pending = True
+        # A backend may accept a boundary click without emitting a position change.
+        self._navigation_center_timer.start(8500)
+        self._center_active_slide()
+        if not navigate():
+            self._finish_navigation_center()
 
     def schedule_render(self) -> None:
         if not self._closing:
@@ -1553,6 +1591,7 @@ class PresenterWindow(QMainWindow):
         if not self._save_settings() and not self.settings.read_only:
             self._warning(tr("Не удалось сохранить настройки. Заметки сохранены."))
         self._closing = True
+        self._cancel_pending_navigation_center()
         self.native_input.close()
         self.autosave.stop()
         self.render_debounce.stop()

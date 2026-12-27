@@ -40,7 +40,8 @@ class ThumbnailListWidget(QListWidget):
         if notches:
             direction = -1 if notches > 0 else 1
             self.verticalScrollBar().setValue(
-                self.verticalScrollBar().value() + direction * abs(notches) * self.gridSize().height()
+                self.verticalScrollBar().value()
+                + direction * abs(notches) * self.gridSize().height()
             )
         event.accept()
 

@@ -1,7 +1,7 @@
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QObject, Qt, Signal
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
@@ -471,6 +471,66 @@ def test_center_active_single_slide(presenter, qtbot, pdf_factory):
     presenter.navigation.center_active.click()
     QApplication.processEvents()
     assert presenter.slides.current == presenter.audience.slide.page == 0
+
+
+@pytest.mark.parametrize("grid_mode", [False, True], ids=["list", "grid"])
+def test_navigation_buttons_center_active_thumbnail(presenter, qtbot, pdf_factory, grid_mode):
+    load(qtbot, presenter, pdf_factory(count=60))
+    panel = presenter.thumbnails
+    view = panel.list
+    presenter.main_splitter.setSizes([490, 560, 360])
+    panel.grid_toggle.setChecked(grid_mode)
+    presenter.slides.go_to(29)
+    wait_slide(qtbot, presenter, 30)
+    presenter.sidebar_tabs.setCurrentIndex(0)
+
+    for button, page in ((presenter.navigation.next, 30), (presenter.navigation.previous, 29)):
+        view.verticalScrollBar().setValue(view.verticalScrollBar().maximum())
+        button.click()
+        wait_slide(qtbot, presenter, page + 1)
+        assert presenter.sidebar_tabs.currentWidget() is panel
+        qtbot.waitUntil(
+            lambda page=page: (
+                abs(
+                    view.visualItemRect(view.item(page)).center().y()
+                    - view.viewport().rect().center().y()
+                )
+                <= 2
+            )
+        )
+
+
+def test_navigation_buttons_center_after_async_position_updates(presenter, qtbot, pdf_factory):
+    class DelayedBackend(QObject):
+        position_changed = Signal(int)
+
+        def next(self):
+            return True
+
+    load(qtbot, presenter, pdf_factory(count=60))
+    presenter.slides.go_to(29)
+    wait_slide(qtbot, presenter, 30)
+    backend = DelayedBackend()
+    presenter.slides.bind_backend(backend)
+    presenter.sidebar_tabs.setCurrentIndex(0)
+
+    presenter.navigation.next.click()
+    presenter.navigation.next.click()
+    backend.position_changed.emit(30)
+    backend.position_changed.emit(31)
+
+    wait_slide(qtbot, presenter, 32)
+    view = presenter.thumbnails.list
+    qtbot.waitUntil(
+        lambda: (
+            abs(
+                view.visualItemRect(view.item(31)).center().y()
+                - view.viewport().rect().center().y()
+            )
+            <= 2
+        )
+    )
+    assert presenter.sidebar_tabs.currentWidget() is presenter.thumbnails
 
 
 @pytest.mark.xfail(

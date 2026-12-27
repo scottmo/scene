@@ -21,6 +21,30 @@ from ..core.render_service import Raster
 from .slide_widget import raster_image
 
 
+class ThumbnailListWidget(QListWidget):
+    """Scroll thumbnail rows one at a time for each mouse-wheel notch."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._wheel_angle_remainder = 0
+
+    def wheelEvent(self, event) -> None:
+        angle_delta = event.angleDelta()
+        if not event.pixelDelta().isNull() or angle_delta.y() == 0 or angle_delta.x() != 0:
+            super().wheelEvent(event)
+            return
+
+        self._wheel_angle_remainder += angle_delta.y()
+        notches = int(self._wheel_angle_remainder / 120)
+        self._wheel_angle_remainder -= notches * 120
+        if notches:
+            direction = -1 if notches > 0 else 1
+            self.verticalScrollBar().setValue(
+                self.verticalScrollBar().value() + direction * abs(notches) * self.gridSize().height()
+            )
+        event.accept()
+
+
 class ThumbnailPanel(QWidget):
     selected = Signal(int)
     visible_changed = Signal()
@@ -74,7 +98,7 @@ class ThumbnailPanel(QWidget):
         zoom_row.addStretch()
         layout.addLayout(zoom_row)
 
-        self.list = QListWidget()
+        self.list = ThumbnailListWidget()
         self.list.setAccessibleName(tr("Миниатюры слайдов"))
         self.list.setViewMode(QListWidget.ViewMode.IconMode)
         self.list.setMovement(QListWidget.Movement.Static)

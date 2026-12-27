@@ -1,5 +1,15 @@
 # Changelog / История изменений
 
+## 2.5.1
+
+- Keep thumbnail scrolling aligned to one row per mouse wheel notch.
+- Center the active slide after using the presenter navigation buttons.
+- Simplify the presenter window layout.
+
+- Прокручивайте миниатюры на одну строку за один шаг колеса мыши.
+- После нажатия кнопок навигации в окне ведущего активный слайд отображается по центру.
+- Упрощена компоновка окна ведущего.
+
 ## 2.5.0
 
 - Resize slide thumbnails from 100% to 300% in list or grid view. Scene remembers the zoom level between sessions.

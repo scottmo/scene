@@ -1,3 +1,3 @@
 """Scene: private presenter tools and a clean audience display."""
 
-__version__ = "2.5.0"
+__version__ = "2.5.1"

@@ -2,7 +2,7 @@
 
 [English](README.md) · [Русский](README.ru.md)
 
-**[Download latest Windows installer](https://github.com/hyphens-cell/scene/releases/latest/download/Scene-Setup-x64.exe)** · [All releases and SHA-256 checksums](https://github.com/hyphens-cell/scene/releases/latest)
+**[Download latest Windows installer](../../releases/latest)**
 
 <img src="src/pdf_presenter/resources/icons/scene.png" alt="Scene app icon" width="112">
 

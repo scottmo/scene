@@ -2,7 +2,7 @@
 
 [English](README.md) · [Русский](README.ru.md)
 
-**[Скачать последний установщик Windows](https://github.com/hyphens-cell/scene/releases/latest/download/Scene-Setup-x64.exe)** · [Все релизы и контрольные суммы SHA-256](https://github.com/hyphens-cell/scene/releases/latest)
+**[Скачать последний установщик Windows](../../releases/latest)**
 
 <img src="src/pdf_presenter/resources/icons/scene.png" alt="Иконка приложения «Сцена»" width="112">
 
